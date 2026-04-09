@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>TƯ THẾ CHUẨN – BẢO VỆ CƠ THỂ</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: 'Comic Sans MS', sans-serif;
+    background: linear-gradient(to bottom, #fff9e6, #e6f7ff);
+    text-align: center;
+}
+
+/* ===== START ===== */
+#startScreen {
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.sticker {
+    font-size: 80px;
+}
+
+button {
+    padding: 15px 30px;
+    font-size: 20px;
+    border: none;
+    border-radius: 15px;
+    background: #ff9966;
+    color: white;
+    cursor: pointer;
+}
+
+/* ===== GAME ===== */
+#game {
+    display: none;
+    max-width: 1000px;
+    margin: auto;
+    padding: 20px;
+}
+
+.top-bar {
+    display: flex;
+    justify-content: space-between;
+}
+
+.stars {
+    font-size: 30px;
+}
+
+.star {
+    opacity: 0.3;
+}
+.star.active {
+    color: gold;
+    opacity: 1;
+}
+
+#timer {
+    font-size: 22px;
+    background: #ffcc66;
+    padding: 8px 15px;
+    border-radius: 10px;
+}
+
+.choices {
+    display: flex;
+    justify-content: space-around;
+    margin-top: 30px;
+}
+
+.choice {
+    border: 5px solid transparent;
+    border-radius: 20px;
+    overflow: hidden;
+    background: white;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.choice:hover {
+    transform: scale(1.05);
+}
+
+.choice img {
+    width: 300px;
+}
+
+.correct {
+    border-color: #00cc66 !important;
+    animation: blink 0.3s 3;
+}
+
+.wrong {
+    border-color: red !important;
+    animation: blink 0.3s 3;
+}
+
+@keyframes blink {
+    50% { opacity: 0.3; }
+}
+
+/* ===== RESULT ===== */
+#resultScreen {
+    display: none;
+    margin-top: 50px;
+}
+
+canvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+}
+</style>
+</head>
+
+<body>
+
+<!-- ===== START ===== -->
+<div id="startScreen">
+    <div class="sticker">😄🎒✨</div>
+    <h1>🎮 TƯ THẾ CHUẨN – BẢO VỆ CƠ THỂ</h1>
+    <button onclick="startGame()">🚀 Bắt đầu</button>
+</div>
+
+<!-- ===== GAME ===== -->
+<div id="game">
+
+    <div class="top-bar">
+        <div class="stars" id="stars"></div>
+        <div id="timer">5 ⏱</div>
+    </div>
+
+    <h2>👀 Hãy chọn tư thế đúng!</h2>
+
+    <div class="choices">
+        <div class="choice" id="leftChoice"><img id="leftImg"></div>
+        <div class="choice" id="rightChoice"><img id="rightImg"></div>
+    </div>
+
+    <div id="resultScreen">
+        <h1>🎉 Chúc mừng bạn!</h1>
+        <h2 id="finalScore"></h2>
+        <button onclick="restart()">🔄 Chơi lại</button>
+    </div>
+
+</div>
+
+<canvas id="fireworks"></canvas>
+
+<!-- ===== AUDIO ===== -->
+<audio id="soundCorrect" src="am_thanh_tra_loi_dung.mp3"></audio>
+<audio id="soundWrong" src="am_thanh_tra_loi_sai.mp3"></audio>
+
+<script>
+// ===== DATA (5 CÂU) =====
+const questions = [
+    { left: "1_dung_trai.png", right: "1_sai_phai.png", correct: "left" },
+    { left: "2_sai_trai.png", right: "2_dung_phai.png", correct: "right" },
+    { left: "3_sai_trai.png", right: "3_dung_phai.png", correct: "right" },
+    { left: "4_dung_trai.png", right: "4_sai_phai.png", correct: "left" },
+    { left: "5_dung_trai.png", right: "5_sai_phai.png", correct: "left" }
+];
+
+let current = 0;
+let score = 0;
+let timer = 5;
+let interval;
+let canAnswer = true;
+
+// ===== ELEMENT =====
+const leftImg = document.getElementById("leftImg");
+const rightImg = document.getElementById("rightImg");
+const leftChoice = document.getElementById("leftChoice");
+const rightChoice = document.getElementById("rightChoice");
+const timerEl = document.getElementById("timer");
+const starsEl = document.getElementById("stars");
+
+const soundCorrect = document.getElementById("soundCorrect");
+const soundWrong = document.getElementById("soundWrong");
+
+// ===== START =====
+function startGame() {
+    document.getElementById("startScreen").style.display = "none";
+    document.getElementById("game").style.display = "block";
+    updateStars();
+    loadQuestion();
+}
+
+// ===== LOAD =====
+function loadQuestion() {
+    canAnswer = true;
+    timer = 5;
+    updateTimer();
+
+    leftChoice.className = "choice";
+    rightChoice.className = "choice";
+
+    const q = questions[current];
+    leftImg.src = q.left;
+    rightImg.src = q.right;
+
+    interval = setInterval(() => {
+        timer--;
+        updateTimer();
+        if (timer <= 0) {
+            clearInterval(interval);
+            loadQuestion();
+        }
+    }, 1000);
+}
+
+// ===== TIMER =====
+function updateTimer() {
+    timerEl.textContent = timer + " ⏱";
+}
+
+// ===== STARS =====
+function updateStars() {
+    starsEl.innerHTML = "";
+    for (let i = 0; i < questions.length; i++) {
+        let s = document.createElement("span");
+        s.textContent = "⭐";
+        s.className = "star " + (i < score ? "active" : "");
+        starsEl.appendChild(s);
+    }
+}
+
+// ===== FIREWORK =====
+const canvas = document.getElementById("fireworks");
+const ctx = canvas.getContext("2d");
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+function fireworks() {
+    for (let i = 0; i < 60; i++) {
+        let x = Math.random() * canvas.width;
+        let y = Math.random() * canvas.height;
+        ctx.fillStyle = `hsl(${Math.random()*360},100%,60%)`;
+        ctx.fillRect(x, y, 5, 5);
+    }
+    setTimeout(() => ctx.clearRect(0,0,canvas.width,canvas.height), 500);
+}
+
+// ===== ANSWER =====
+function answer(side) {
+    if (!canAnswer) return;
+    canAnswer = false;
+    clearInterval(interval);
+
+    const correct = questions[current].correct;
+
+    if (side === correct) {
+        score++;
+        updateStars();
+        soundCorrect.play();
+        fireworks();
+
+        (side === "left" ? leftChoice : rightChoice).classList.add("correct");
+
+        setTimeout(() => {
+            current++;
+            if (current >= questions.length) endGame();
+            else loadQuestion();
+        }, 1000);
+
+    } else {
+        soundWrong.play();
+        (side === "left" ? leftChoice : rightChoice).classList.add("wrong");
+        setTimeout(loadQuestion, 1000);
+    }
+}
+
+// ===== CLICK =====
+leftChoice.onclick = () => answer("left");
+rightChoice.onclick = () => answer("right");
+
+// ===== END =====
+function endGame() {
+    document.querySelector(".choices").style.display = "none";
+    document.getElementById("resultScreen").style.display = "block";
+    document.getElementById("finalScore").textContent = `Bạn đạt ${score}/5 sao ⭐`;
+}
+
+function restart() {
+    location.reload();
+}
+</script>
+
+</body>
+</html>
